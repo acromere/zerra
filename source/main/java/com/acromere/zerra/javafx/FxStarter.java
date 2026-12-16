@@ -5,6 +5,14 @@ import javafx.stage.Stage;
 
 import java.util.concurrent.TimeoutException;
 
+/**
+ * A JavaFX {@link Application} subclass used to start the platform from
+ * test or utility code.
+ *
+ * <p>{@code FxStarter} launches the JavaFX runtime on a background
+ * thread and blocks the caller until the platform is started, a start
+ * failure is captured, or a timeout elapses.</p>
+ */
 public final class FxStarter extends Application {
 
 	private final static Object startLock = new Object();
@@ -13,13 +21,28 @@ public final class FxStarter extends Application {
 
 	private static boolean started;
 
+	/**
+	 * Construct a starter.
+	 */
 	public FxStarter() {}
 
+	/**
+	 * Mark the platform started when the JavaFX application starts.
+	 *
+	 * @param primaryStage The primary stage
+	 */
 	@Override
 	public void start( Stage primaryStage ) {
 		setStarted();
 	}
 
+	/**
+	 * Launch the JavaFX platform on a background thread and block until it
+	 * is started or a timeout elapses.
+	 *
+	 * @param timeout The maximum time to wait for startup, in milliseconds
+	 * @throws RuntimeException if startup fails or times out
+	 */
 	public static void startAndWait( long timeout ) throws RuntimeException {
 		long limit = System.currentTimeMillis() + timeout;
 

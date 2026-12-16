@@ -19,11 +19,27 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 
+/**
+ * Utility methods for interacting with the JavaFX platform thread.
+ *
+ * <p>{@code Fx} centralizes access to the JavaFX application thread,
+ * providing helpers to start the platform, run work on the FX thread
+ * (synchronously or as a fallback on the current thread when running
+ * headless), wait for the FX thread to quiesce, and perform common
+ * scene-graph lookups such as finding the owning stage or window of an
+ * event source.</p>
+ */
 @CustomLog
 public class Fx {
 
+	/**
+	 * An empty {@link Bounds} of zero size at the origin.
+	 */
 	public static final Bounds EMPTY_BOUNDS = new BoundingBox( 0, 0, 0, 0, 0, 0 );
 
+	/**
+	 * An identity {@link Transform} that maps every point to itself.
+	 */
 	public static final Transform IDENTITY_TRANSFORM = new Affine();
 
 	/**
@@ -45,8 +61,15 @@ public class Fx {
 		}
 	}
 
+	/**
+	 * Prevents instantiation of this utility class.
+	 */
 	private Fx() {}
 
+	/**
+	 * Start the JavaFX platform. If the platform is already started, the
+	 * call is a no-op.
+	 */
 	public static void startup() {
 		try {
 			log.atDebug().log( "Starting FX Platform..." );
@@ -123,6 +146,9 @@ public class Fx {
 		return reference.get();
 	}
 
+	/**
+	 * @return {@code true} if the JavaFX platform is running
+	 */
 	public static boolean isRunning() {
 		try {
 			Platform.runLater( () -> {} );
@@ -132,34 +158,87 @@ public class Fx {
 		}
 	}
 
+	/**
+	 * @return {@code true} if the calling thread is the JavaFX application thread
+	 */
 	public static boolean isFxThread() {
 		return Platform.isFxApplicationThread();
 	}
 
+	/**
+	 * Throw if the calling thread is not the JavaFX application thread.
+	 *
+	 * @throws IllegalStateException if not on the FX thread
+	 */
 	public static void affirmOnFxThread() {
 		if( !isFxThread() ) throw new IllegalStateException( "Not on FX thread; thread=" + Thread.currentThread().getName() );
 	}
 
+	/**
+	 * Get the {@link Stage} that owns the source of the event.
+	 *
+	 * @param event The mouse event
+	 * @return The stage that owns the event source
+	 */
 	public static Stage getStage( MouseEvent event ) {
 		return (Stage)getWindow( event );
 	}
 
+	/**
+	 * Get the {@link Window} that owns the source of the event.
+	 *
+	 * @param event The mouse event
+	 * @return The window that owns the event source
+	 */
 	public static Window getWindow( MouseEvent event ) {
 		return ((Node)event.getSource()).getScene().getWindow();
 	}
 
+	/**
+	 * Wait for the JavaFX thread to complete its current work, using
+	 * milliseconds as the time unit.
+	 *
+	 * @param timeout The maximum time to wait in milliseconds
+	 * @throws TimeoutException if the wait times out
+	 * @throws InterruptedException if the wait is interrupted
+	 */
 	public static void waitFor( long timeout ) throws TimeoutException, InterruptedException {
 		waitFor( timeout, TimeUnit.MILLISECONDS );
 	}
 
+	/**
+	 * Wait for the JavaFX thread to complete its current work.
+	 *
+	 * @param count The time count
+	 * @param unit The time unit
+	 * @throws TimeoutException if the wait times out
+	 * @throws InterruptedException if the wait is interrupted
+	 */
 	public static void waitFor( long count, TimeUnit unit ) throws TimeoutException, InterruptedException {
 		doWaitFor( count, unit );
 	}
 
+	/**
+	 * Wait for the JavaFX thread and a configured stability buffer to
+	 * complete.
+	 *
+	 * @param timeout The maximum time to wait in milliseconds
+	 * @throws TimeoutException if the wait times out
+	 * @throws InterruptedException if the wait is interrupted
+	 */
 	public static void waitForStability( long timeout ) throws TimeoutException, InterruptedException {
 		waitForStability( timeout, STABILITY_TIMEOUT );
 	}
 
+	/**
+	 * Wait for the JavaFX thread and a configured stability buffer to
+	 * complete.
+	 *
+	 * @param timeout The maximum time to wait
+	 * @param unit The time unit for the maximum wait
+	 * @throws TimeoutException if the wait times out
+	 * @throws InterruptedException if the wait is interrupted
+	 */
 	public static void waitForStability( long timeout, TimeUnit unit ) throws TimeoutException, InterruptedException {
 		waitForStability( timeout, unit, STABILITY_TIMEOUT );
 	}
@@ -177,6 +256,16 @@ public class Fx {
 		waitForStability( timeout, TimeUnit.MILLISECONDS, buffer );
 	}
 
+	/**
+	 * Wait for the JavaFX thread to complete, then wait for the buffer so
+	 * that other background threads can finish their work.
+	 *
+	 * @param timeout The maximum time to wait for the FX thread to complete
+	 * @param unit The time unit for the maximum wait
+	 * @param buffer The amount of time to wait after the FX thread completes
+	 * @throws TimeoutException if the wait times out
+	 * @throws InterruptedException if the wait is interrupted
+	 */
 	public static void waitForStability( long timeout, TimeUnit unit, long buffer ) throws TimeoutException, InterruptedException {
 		// Wait just a bit of time before submitting the FX wait token
 		ThreadUtil.pause( 10, TimeUnit.MILLISECONDS );
